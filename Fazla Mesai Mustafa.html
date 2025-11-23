@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maaş, Mesai ve Seyyanen Hesaplayıcı</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background-color: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 600px; border-top: 6px solid #8e44ad; }
+        h2 { text-align: center; color: #2c3e50; margin-top: 0; margin-bottom: 25px; }
+        
+        /* Giriş Alanları (Grid Yapısı) */
+        .inputs-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .input-group { background: #eef2f7; padding: 15px; border-radius: 10px; border: 1px solid #d6eaf8; display: flex; flex-direction: column; align-items: center; }
+        .input-group label { font-weight: bold; color: #2c3e50; font-size: 0.9em; margin-bottom: 8px; }
+        .input-group input { padding: 8px; border: 2px solid #bdc3c7; border-radius: 6px; width: 90%; font-size: 16px; text-align: center; font-weight: bold; color: #2c3e50; }
+        
+        /* Seyyanen Kutusu Özel Renk */
+        .input-group.seyyanen { background: #fff4e6; border-color: #ffe0b2; }
+        .input-group.seyyanen input { border-color: #ffcc80; color: #e67e22; }
+
+        /* Tablo Stilleri */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 12px 10px; text-align: center; border-bottom: 1px solid #eee; }
+        th { background-color: #34495e; color: white; font-weight: 600; text-transform: uppercase; font-size: 0.85em; }
+        .hour-input { width: 70px; padding: 8px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; font-weight: bold; }
+        .money-cell { font-weight: bold; color: #7f8c8d; }
+
+        /* Alt Toplamlar */
+        .subtotal-row td { background-color: #f8f9fa; font-weight: bold; color: #2c3e50; border-top: 2px solid #ddd; }
+        
+        /* Büyük Final Sonuç Kutusu */
+        .grand-total-box {
+            background: linear-gradient(135deg, #8e44ad, #9b59b6);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(142, 68, 173, 0.3);
+        }
+        .grand-total-label { font-size: 1.1em; opacity: 0.9; margin-bottom: 5px; }
+        .grand-total-amount { font-size: 2.5em; font-weight: bold; }
+        .breakdown-text { font-size: 0.75em; opacity: 0.8; margin-top: 5px; }
+
+        .print-btn { display: block; width: 100%; padding: 10px; background-color: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; margin-top: 20px; transition: 0.3s; }
+        .print-btn:hover { background-color: #7f8c8d; }
+
+        @media print {
+            .print-btn { display: none; }
+            body { background-color: white; }
+            .container { box-shadow: none; border: 1px solid #ddd; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Maaş Hesaplayıcı</h2>
+    
+    <div class="inputs-container">
+        <div class="input-group">
+            <label for="salary">Net Maaş (TL)</label>
+            <input type="number" id="salary" value="22500" oninput="calculate()" onclick="this.select()">
+        </div>
+        <div class="input-group seyyanen">
+            <label for="seyyanen">Seyyanen (TL)</label>
+            <input type="number" id="seyyanen" placeholder="0" oninput="calculate()" onclick="this.select()">
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Hafta</th>
+                <th>Mesai Saati</th>
+                <th>Ekstra Kazanç</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1. Hafta</td>
+                <td><input type="number" class="hour-input" placeholder="0" oninput="calculate()"></td>
+                <td class="money-cell">0,00 TL</td>
+            </tr>
+            <tr>
+                <td>2. Hafta</td>
+                <td><input type="number" class="hour-input" placeholder="0" oninput="calculate()"></td>
+                <td class="money-cell">0,00 TL</td>
+            </tr>
+            <tr>
+                <td>3. Hafta</td>
+                <td><input type="number" class="hour-input" placeholder="0" oninput="calculate()"></td>
+                <td class="money-cell">0,00 TL</td>
+            </tr>
+            <tr>
+                <td>4. Hafta</td>
+                <td><input type="number" class="hour-input" placeholder="0" oninput="calculate()"></td>
+                <td class="money-cell">0,00 TL</td>
+            </tr>
+            <tr class="subtotal-row">
+                <td>MESAİ TOPLAMI</td>
+                <td id="total-hours">0 Saat</td>
+                <td id="overtime-total">0,00 TL</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="grand-total-box">
+        <div class="grand-total-label">TOPLAM ELE GEÇECEK</div>
+        <div class="grand-total-amount" id="grand-total">0,00 TL</div>
+        <div class="breakdown-text">(Maaş + Mesai + Seyyanen)</div>
+    </div>
+
+    <div style="margin-top: 15px; font-size: 0.8em; color: #777; text-align: center; line-height: 1.5;">
+        <strong>Yeni Kural:</strong> İlk 5 saat <b>1.25x</b>, sonrası <b>1.50x</b> katsayı ile çarpılır.<br>
+        Seyyanen ücret, mesai katsayısını etkilemez, toplama direkt eklenir.
+    </div>
+
+    <button class="print-btn" onclick="window.print()">🖨️ Tabloyu Yazdır</button>
+</div>
+
+<script>
+    function calculate() {
+        // Girdileri al
+        const salaryInput = document.getElementById('salary').value;
+        const seyyanenInput = document.getElementById('seyyanen').value;
+
+        const salary = parseFloat(salaryInput) || 0;
+        const seyyanen = parseFloat(seyyanenInput) || 0;
+
+        // Saatlik ücret (Sadece Net Maaş üzerinden hesaplanır)
+        const hourlyRate = salary / 225; 
+
+        const inputs = document.querySelectorAll('.hour-input');
+        const resultCells = document.querySelectorAll('tbody tr:not(.subtotal-row) td:last-child');
+        
+        let totalHours = 0;
+        let totalOvertimeMoney = 0;
+
+        inputs.forEach((input, index) => {
+            const hours = parseFloat(input.value) || 0;
+            let weeklyPay = 0;
+
+            if (hours > 0 && salary > 0) {
+                // YENİ KURAL: 5 Saate kadar 1.25, sonrası 1.50
+                
+                // 1. Kademe: İlk 5 saat (veya daha azı)
+                const tier1Hours = Math.min(hours, 5);
+                const tier1Pay = tier1Hours * hourlyRate * 1.25;
+                
+                // 2. Kademe: 5 saati aşan kısım
+                const tier2Hours = Math.max(0, hours - 5);
+                const tier2Pay = tier2Hours * hourlyRate * 1.50;
+
+                weeklyPay = tier1Pay + tier2Pay;
+            }
+
+            resultCells[index].innerText = formatMoney(weeklyPay);
+            totalHours += hours;
+            totalOvertimeMoney += weeklyPay;
+        });
+
+        // Alt toplamları yaz
+        document.getElementById('total-hours').innerText = totalHours + " Saat";
+        document.getElementById('overtime-total').innerText = formatMoney(totalOvertimeMoney);
+
+        // GENEL TOPLAM (Maaş + Mesai + Seyyanen)
+        const grandTotal = salary + totalOvertimeMoney + seyyanen;
+        document.getElementById('grand-total').innerText = formatMoney(grandTotal);
+    }
+
+    function formatMoney(amount) {
+        return amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+    }
+    
+    // Açılışta çalıştır
+    calculate();
+</script>
+
+</body>
+</html>
